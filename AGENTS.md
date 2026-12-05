@@ -4,6 +4,9 @@ Standalone marketing and content site for MyRideSG, split out of the
 `myridesg-v2` monorepo. Astro, fully static, with no backend of its own, apart
 from the one exception in rule 1. Visits are counted by PostHog (rule 7).
 
+What MyRideSG stands for (one word: *Sorted*) is in `STRATEGY.md` in the
+`myridesg-v2` repo. Read it before product or design calls.
+
 The product is a **native iOS/Android app**. This site markets it and hosts the
 SEO content. There is no web app here, no auth, and no user accounts.
 
