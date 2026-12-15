@@ -19,7 +19,7 @@ const structuredData = [
     description:
       'How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it.',
     about: { '@id': entityId(Astro.site!, APP_PATH) },
-    dateModified: '2026-11-29',
+    dateModified: '2026-12-15',
   }),
   breadcrumbEntity(Astro.site!, '/privacy/', [
     { name: 'Home', href: '/' },
@@ -31,7 +31,7 @@ const structuredData = [
 <ProseLayout
   title="Privacy Policy"
   description="How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it."
-  meta="Last updated: 29 November 2026"
+  meta="Last updated: 15 December 2026"
   structuredData={structuredData}
 >
   <h2>At a glance</h2>
@@ -79,6 +79,18 @@ const structuredData = [
     motorcycle details (make, model, plate number), maintenance logs, fuel fill-up
     records, mileage readings, expense records, and document expiry dates (COE,
     insurance, road tax).
+  </p>
+  <p>
+    <strong>Bike Passports You Share:</strong> If you generate a bike passport to show a
+    buyer, we store a snapshot of that bike's history — the name you gave the bike, its make,
+    model and year, a masked plate number (the digits are hidden), odometer readings, service
+    records with workshop names, costs, parts and labour, how many receipts are attached,
+    usage figures such as kilometres a year and fuel economy, spending totals, and COE, road
+    tax and insurance expiry dates — and anyone with the passport's link or QR code can view
+    that snapshot. It never includes your name or email address, and it is frozen when you
+    generate it — later edits to your logs don't change it. You can revoke a passport at any
+    time in the app, which stops the link working. Deleting the bike deletes its passports,
+    and deleting your account deletes every passport you generated.
   </p>
   <p>
     <strong>Photos You Scan:</strong> If you use the scan feature, the photo you take of a
@@ -234,7 +246,11 @@ const structuredData = [
       where your account and rider data live.
     </li>
     <li><strong>Google Gemini API</strong> — reads the photos you scan (Section 4).</li>
-    <li><strong>Google Maps</strong> — renders the workshop map inside the app.</li>
+    <li>
+      <strong>Google Maps</strong> — renders the workshop map inside the app. If you search
+      for a workshop we don't have listed yet, the search text you typed is sent to Google's
+      Places service to look it up — your name, account and location are not sent with it.
+    </li>
     <li><strong>Sentry</strong> — crash reporting (Section 6).</li>
     <li><strong>PostHog</strong> — product analytics for the app and website, hosted in the EU (Section 5).</li>
     <li><strong>Resend</strong> — delivers sign-in code and Service emails.</li>
