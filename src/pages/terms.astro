@@ -9,6 +9,8 @@ import { breadcrumbEntity, entityId, webPageEntity, APP_PATH } from '@/lib/seo'
 // features ("Live petrol price information", "Community ride events and
 // forums") that need checking against what actually ships on native. Wording
 // deliberately unchanged — amending legal copy is not a developer's call.
+// Exception: the founder approved the §4 automated-access, reverse-engineering
+// and competing-product rules and the wider §9 ownership list on 20 Dec 2026.
 
 // dateModified is the "Last updated" date the page itself displays.
 const structuredData = [
@@ -18,7 +20,7 @@ const structuredData = [
     description:
       'The terms governing your use of the MyRideSG app and this site — what you may rely on, what you are responsible for, and the limits of the service.',
     about: { '@id': entityId(Astro.site!, APP_PATH) },
-    dateModified: '2026-09-01',
+    dateModified: '2026-12-20',
   }),
   breadcrumbEntity(Astro.site!, '/terms/', [
     { name: 'Home', href: '/' },
@@ -30,7 +32,7 @@ const structuredData = [
 <ProseLayout
   title="Terms of Service"
   description="The terms governing your use of the MyRideSG app and this site — what you may rely on, what you are responsible for, and the limits of the service."
-  meta="Last updated: 1 September 2026"
+  meta="Last updated: 20 December 2026"
   structuredData={structuredData}
 >
   <h2>1. Acceptance of Terms</h2>
@@ -83,9 +85,27 @@ const structuredData = [
     <li>Harass, abuse, or harm other users</li>
     <li>Post spam, advertisements, or unsolicited commercial content</li>
     <li>Attempt to gain unauthorised access to any part of the Service</li>
-    <li>Scrape, copy, or redistribute content from the Service without permission</li>
+    <li>Copy or redistribute content from the Service without our written permission</li>
     <li>Interfere with the proper functioning of the Service</li>
   </ul>
+  <p>You also agree not to, and not to help anyone else to:</p>
+  <ul>
+    <li>
+      Use bots, scrapers, scripts or other automated tools to access the Service or to
+      collect its content, listings, prices or data. Search engines may index our public
+      web pages.
+    </li>
+    <li>
+      Decompile, reverse engineer or take apart the app, or try to extract its source
+      code, except where the law allows this
+    </li>
+    <li>Use the Service, or anything taken from it, to build or run a competing product</li>
+  </ul>
+  <p>
+    If we find automated access or copying, we may block it and suspend the accounts
+    involved. Nothing in these Terms stops you from doing anything the law allows despite
+    a contract.
+  </p>
 
   <h2>5. User-Generated Content</h2>
   <p>
@@ -125,8 +145,8 @@ const structuredData = [
 
   <h2>9. Intellectual Property</h2>
   <p>
-    The Service, including its design, logo, code, and content (excluding user-generated
-    content), is owned by MyRideSG and protected by intellectual property laws. You may
+    The Service, including its design, screens, logo, mascot, illustrations, photos, code,
+    and written content (excluding user-generated content), is owned by MyRideSG and protected by intellectual property laws. You may
     not reproduce, distribute, or create derivative works without our express written
     permission. The MyRideSG name and logo are trademarks of MyRideSG.
   </p>
