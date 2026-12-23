@@ -29,8 +29,10 @@ const structuredData = [
 >
   <p>
     Deleting your MyRideSG account removes your bikes, maintenance logs, fuel and expense
-    records, mileage history, reminders, rewards progress, and any receipt or invoice
-    photos you saved. Deletion is immediate and cannot be undone.
+    records, mileage history, reminders, rewards progress, saved places, bike passports,
+    and your profile, bike, receipt and invoice photos. Deletion is immediate and cannot be
+    undone. We also ask PostHog, our analytics provider, to delete the events we sent it,
+    which it completes in the background.
   </p>
 
   <h2>If you have the app</h2>
@@ -49,15 +51,29 @@ const structuredData = [
   </p>
 
   <h2>What is kept</h2>
+  <ul>
+    <li>
+      Records kept with your account identifier removed, such as vouchers, usage records,
+      checked car park fixes and consent records
+    </li>
+    <li>
+      Records from our earlier web version, such as the text of reviews and bookings, what
+      a workshop recorded about you as its customer, and your name on a workshop listing
+      you added
+    </li>
+    <li>Records still held by Base44, the service behind that earlier version</li>
+  </ul>
   <p>
-    Some records may be retained where Singapore law requires it. Anonymous usage
-    analytics are not linked to you once the account is gone, and are deleted on their own
-    180-day schedule either way. Everything else goes.
+    To ask us to delete any of these, email{' '}
+    <a href="mailto:hello@myridesg.com">hello@myridesg.com</a>. Some records may be
+    retained where Singapore law requires it. Section 11 of the{' '}
+    <a href="/privacy/">Privacy Policy</a> has the details.
   </p>
 
   <h2>Want a copy first?</h2>
   <p>
-    Before deleting, you can export everything you have logged as a CSV from
+    Before deleting, you can export your logs, saved places and car park answers as CSV
+    from
     <strong>Account → Privacy and data → Export your data</strong>. Export is not
     available after deletion — there is nothing left to export.
   </p>
