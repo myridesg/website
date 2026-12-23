@@ -19,7 +19,7 @@ const structuredData = [
     description:
       'How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it.',
     about: { '@id': entityId(Astro.site!, APP_PATH) },
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
   }),
   breadcrumbEntity(Astro.site!, '/privacy/', [
     { name: 'Home', href: '/' },
@@ -31,7 +31,7 @@ const structuredData = [
 <ProseLayout
   title="Privacy Policy"
   description="How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it."
-  meta="Last updated: 22 December 2026"
+  meta="Last updated: 23 December 2026"
   structuredData={structuredData}
 >
   <h2>At a glance</h2>
@@ -40,8 +40,7 @@ const structuredData = [
     <li>
       Receipt and odometer scanning sends the photo to Google's Gemini API to read it.
       Fuel and odometer scans are read and discarded; service and expense receipts are
-      stored with your log. Deleting a log or your account does not yet delete the stored
-      receipt photo (Section 11).
+      kept with your log until you delete them.
     </li>
     <li>
       Location is used only while the app is open, to show workshops near you. We never
@@ -198,9 +197,10 @@ const structuredData = [
     <li>
       <strong>Service invoices and expense receipts</strong> are kept with the log entry
       they belong to, so you can look at the original later. They are in private storage
-      that other riders cannot open. Deleting the log entry or your account does not
-      currently delete the stored photo. Email us at hello@myridesg.com and we will delete
-      it.
+      that other riders cannot open. Deleting the log entry deletes the photo shortly
+      after, and deleting your account deletes it too. If you deleted a log or a bike
+      before 23 December 2026, its photo may still be stored: it is removed when you delete
+      your account, or email us at hello@myridesg.com and we will delete it.
     </li>
   </ul>
   <p>
@@ -394,14 +394,12 @@ const structuredData = [
     shorter periods stated in this policy. You can delete your account at any time, in-app,
     at Account → Privacy and data → Delete account — no need to contact support. Deletion is
     immediate and cannot be undone. It removes your account, bikes and logs, profile photo,
-    photos of the bikes still in your account, saved places and bike passports. We also ask
+    bike, receipt and invoice photos, saved places and bike passports. We also ask
     PostHog to delete the analytics events we sent it, which it completes in the background
     (Section 5).
   </p>
   <p>Deleting your account does not currently remove everything. These remain:</p>
   <ul>
-    <li>Stored receipt and invoice photos (Section 4)</li>
-    <li>Photos of bikes you had already deleted from the app</li>
     <li>
       Records kept with your account identifier removed, such as vouchers, usage and poster
       records, checked car park fixes and consent records. Reviews, bookings and
