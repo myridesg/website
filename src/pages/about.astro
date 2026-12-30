@@ -1,0 +1,151 @@
+---
+import ProseLayout from '@/layouts/ProseLayout.astro'
+import PartnerCard from '@/components/ui/PartnerCard.astro'
+import { breadcrumbEntity, entityId, webPageEntity, ORGANIZATION_PATH } from '@/lib/seo'
+import { ABOUT_COPY, partnerEditorialFor, partnersFor } from '@/lib/about-content'
+
+// Static page. The partner list is empty on production, so the section is
+// left out of the HTML; it appears only on the preview origin.
+const partners = partnersFor(Astro.site)
+
+const structuredData = [
+  webPageEntity(Astro.site!, {
+    path: '/about/',
+    type: 'AboutPage',
+    name: ABOUT_COPY.title,
+    description: ABOUT_COPY.description,
+    about: { '@id': entityId(Astro.site!, ORGANIZATION_PATH) },
+  }),
+  breadcrumbEntity(Astro.site!, '/about/', [{ name: 'Home', href: '/' }, { name: 'About' }]),
+]
+---
+
+<ProseLayout
+  title={ABOUT_COPY.title}
+  description={ABOUT_COPY.description}
+  lead={ABOUT_COPY.headline}
+  structuredData={structuredData}
+>
+  <h2>{ABOUT_COPY.introHeading}</h2>
+  <p>{ABOUT_COPY.intro}</p>
+  <p>{ABOUT_COPY.introDetail}</p>
+
+  <h2>{ABOUT_COPY.why.heading}</h2>
+  <p>{ABOUT_COPY.why.origin}</p>
+  <p>{ABOUT_COPY.why.habit}</p>
+  <p>{ABOUT_COPY.why.body}</p>
+
+  <h2>{ABOUT_COPY.beyond.heading}</h2>
+  <p>{ABOUT_COPY.beyond.lead}</p>
+  <p>
+    {ABOUT_COPY.beyond.ridesLead}<a href={ABOUT_COPY.beyond.camsHref}>{ABOUT_COPY.beyond.camsLabel}</a>{ABOUT_COPY.beyond.ridesMid}<a href={ABOUT_COPY.beyond.workshopsHref}>{ABOUT_COPY.beyond.workshopsLabel}</a>{ABOUT_COPY.beyond.ridesTail}
+  </p>
+  <p>
+    {ABOUT_COPY.beyond.recordsLead}<a href={ABOUT_COPY.beyond.recordsHref}>{ABOUT_COPY.beyond.recordsLabel}</a>{ABOUT_COPY.beyond.recordsTail}
+  </p>
+
+  <div class="about-cta">
+    <p class="about-cta__lead">{ABOUT_COPY.cta.lead}</p>
+    <a href={ABOUT_COPY.cta.href} data-store-link class="page-button about-cta__button">
+      {ABOUT_COPY.cta.label}
+    </a>
+  </div>
+
+  <h2>{ABOUT_COPY.feedback.heading}</h2>
+  <p>{ABOUT_COPY.feedback.body}</p>
+  <p>
+    {ABOUT_COPY.feedback.linkLead}<a href={ABOUT_COPY.feedback.linkHref}>{ABOUT_COPY.feedback.linkLabel}</a>{ABOUT_COPY.feedback.linkTail}
+  </p>
+
+  {
+    partners.length > 0 && (
+      <section aria-labelledby="partners-heading">
+        <h2 id="partners-heading">{ABOUT_COPY.partners.heading}</h2>
+        <p class="partner-note">{ABOUT_COPY.partners.note}</p>
+        <p>{ABOUT_COPY.partners.thanks}</p>
+        <ul class="partner-grid" role="list">
+          {partners.map((partner) => (
+            <PartnerCard partner={partner} editorial={partnerEditorialFor(partner.id)} />
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <h2>{ABOUT_COPY.contact.heading}</h2>
+  <p>{ABOUT_COPY.contact.workshop}</p>
+  <p>
+    {ABOUT_COPY.contact.emailLead}<a href={`mailto:${ABOUT_COPY.contact.email}`}>{ABOUT_COPY.contact.email}</a>{ABOUT_COPY.contact.supportLead}<a href={ABOUT_COPY.contact.supportHref}>{ABOUT_COPY.contact.supportLabel}</a>{ABOUT_COPY.contact.supportTail}
+  </p>
+</ProseLayout>
+
+<style>
+  .about-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--studio-rule);
+  }
+
+  .about-cta__lead {
+    margin: 0;
+  }
+
+  .about-cta a.about-cta__button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 3rem;
+    padding-inline: var(--space-5);
+    border-radius: var(--radius-xs);
+    background: var(--color-red);
+    color: var(--color-on-dark);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: opacity 160ms ease;
+  }
+
+  @media (hover: hover) {
+    .about-cta a.about-cta__button:hover {
+      opacity: 0.86;
+      color: var(--color-on-dark);
+      text-decoration: none;
+    }
+  }
+
+  .about-cta a.about-cta__button:focus-visible {
+    outline: 2px solid var(--studio-headline);
+    outline-offset: 3px;
+    color: var(--color-on-dark);
+    text-decoration: none;
+  }
+
+  .partner-note {
+    margin: 0 0 var(--space-4);
+    font-size: var(--type-small);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--studio-note);
+  }
+
+  .partner-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (width >= 40rem) {
+    .partner-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
