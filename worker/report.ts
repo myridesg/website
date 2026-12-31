@@ -93,7 +93,7 @@ async function fetchReport(code: string, env: ReportEnv, fetchFn: typeof fetch):
 }
 
 function active({ generated_at, snapshot: s }: ActiveReport): string {
-  const name = [s.bike.make, s.bike.model].filter(Boolean).join(' ')
+  const name = [s.bike.make?.trim(), s.bike.model?.trim()].filter(Boolean).join(' ') || 'Bike'
   const coe = coeDate(s.bike.coe_expiry)
   const facts = [
     kilometres(s.bike.odometer_km),
@@ -142,7 +142,7 @@ function notFound(): string {
 }
 
 function unavailable(): string {
-  return `<p><strong>We couldn't check this passport right now.</strong></p>
+  return `<p><strong>We couldn't check this service book right now.</strong></p>
     <p>Please try again later. This does not mean the document is fake.</p>`
 }
 
@@ -186,9 +186,9 @@ function kilometres(km: number | null): string | null {
   return km ? `${km.toLocaleString('en-SG')} km` : null
 }
 
-// coe_expiry is free text: a full date, a month such as 2031-03, or anything else.
+// coe_expiry is free text: a full date, perhaps with a time, a month such as 2031-03, or anything else.
 function coeDate(coe: string | null): string | null {
-  if (!coe || !/^\d{4}-\d{2}(-\d{2})?$/.test(coe) || Number.isNaN(Date.parse(coe))) return null
+  if (!coe || !/^\d{4}-\d{2}(-\d{2}([T ].*)?)?$/.test(coe) || Number.isNaN(Date.parse(coe))) return null
   return coe.length === 7
     ? new Date(coe).toLocaleDateString('en-SG', { month: 'short', year: 'numeric', timeZone: 'Asia/Singapore' })
     : date(coe)

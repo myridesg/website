@@ -87,6 +87,13 @@ test('prints a month-only COE date without inventing a day', async () => {
   assert.ok(html.includes('COE till Mar 2031'))
 })
 
+test('reads a COE date that carries a time', async () => {
+  for (const coe_expiry of ['2031-03-12T00:00:00Z', '2031-03-12 00:00:00+00']) {
+    const html = await showing({ bike: { ...active.snapshot.bike, coe_expiry } })
+    assert.ok(html.includes('COE till 12 Mar 2031'), coe_expiry)
+  }
+})
+
 test('leaves out a COE date it cannot read', async () => {
   for (const coe_expiry of [null, '', 'next year', '2031-13', '2031-03-99']) {
     const html = await showing({ bike: { ...active.snapshot.bike, coe_expiry } })
@@ -95,13 +102,29 @@ test('leaves out a COE date it cannot read', async () => {
   }
 })
 
-test('never shows costs, even when the snapshot carries them', async () => {
+test('never shows private data, even when the snapshot carries it', async () => {
   const services = active.snapshot.services.map((service) => ({
-    ...service, cost_sgd: 68, labour_cost_sgd: 15, items: [{ label: 'Engine flush', cost_sgd: 53 }],
+    ...service, cost_sgd: 7341, labour_cost_sgd: 7352, items: [{ label: 'Engine flush', cost_sgd: 7363 }],
   }))
-  const html = await showing({ services, totals: { services_sgd: 1234, lifetime_sgd: 5678 } })
-  for (const cost of ['$', '68', '53', '1234', '1,234', '5678', '5,678']) {
-    assert.ok(!html.includes(cost), `shows: ${cost}`)
+  const html = await showing({
+    services,
+    totals: { services_sgd: 8411, fuel_sgd: 8422, expenses_sgd: 8433, lifetime_sgd: 8444 },
+    bike: {
+      ...active.snapshot.bike, name: 'Black Mamba', plate_masked: 'FBX••••K',
+      road_tax_expiry: '2044-05-17', insurance_expiry: '2045-08-23',
+    },
+  })
+  assert.ok(html.includes('Engine flush'))
+  for (const hidden of ['$', '7341', '7352', '7363', '8411', '8422', '8433', '8444', '7,3', '8,4',
+    'Black Mamba', 'FBX', '2044', '2045']) {
+    assert.ok(!html.includes(hidden), `shows: ${hidden}`)
+  }
+})
+
+test('heads the page Bike when make and model are both empty', async () => {
+  for (const empty of [null, '', ' ']) {
+    const html = await showing({ bike: { ...active.snapshot.bike, make: empty, model: empty } })
+    assert.ok(html.includes('<h1>Bike · 2019</h1>'), JSON.stringify(empty))
   }
 })
 
@@ -191,6 +214,7 @@ test('a database failure asks the buyer to retry and does not read as fake', asy
   const res = await visit('/r/AbC123xYz0', database({ message: 'down' }, 500).fetchFn)
   const html = await res.text()
   assert.equal(res.status, 503)
+  assert.ok(html.includes('check this service book right now'))
   assert.ok(html.includes('try again later'))
   assert.ok(html.includes('does not mean the document is fake'))
   assert.ok(!html.includes('No service book found'))
