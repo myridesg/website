@@ -1,20 +1,35 @@
-// What a buyer sees after scanning the QR code on a bike passport PDF. Printed
+// What a buyer sees after scanning the QR code on a service book PDF. Printed
 // codes last for years, so every /r/<code> address must keep answering. It reads
-// the database on each visit because a rider can revoke a passport at any time,
+// the database on each visit because a rider can switch a link off at any time,
 // which is why this page cannot be prerendered like the rest of the site.
 
 export type ReportEnv = { SUPABASE_URL: string; SUPABASE_PUBLISHABLE_KEY: string }
 
+type Service = {
+  date: string | null
+  // Null when the rider's record has neither a description nor a type.
+  label: string | null
+  type: string | null
+  // Records shared before items were added to the snapshot don't have them.
+  items?: { label: string }[]
+  odometer_km: number | null
+  workshop: string
+  has_receipt: boolean
+}
 type ActiveReport = {
   status: 'active'
   generated_at: string
   snapshot: {
-    bike: { make: string | null; model: string | null; year: number | null; odometer_km: number | null }
-    months_tracked: number
-    counts: { services: number; fuel: number }
-    odometer_consistent: boolean
+    bike: {
+      make: string | null
+      model: string | null
+      year: number | null
+      odometer_km: number | null
+      coe_expiry: string | null
+    }
+    counts: { services: number }
     receipts_attached: number
-    promptly: { within_days: number; logged_promptly: number; total: number }
+    services: Service[]
   }
 }
 type RevokedReport = { status: 'revoked'; revoked_at: string }
@@ -79,32 +94,50 @@ async function fetchReport(code: string, env: ReportEnv, fetchFn: typeof fetch):
 
 function active({ generated_at, snapshot: s }: ActiveReport): string {
   const name = [s.bike.make, s.bike.model].filter(Boolean).join(' ')
+  const coe = coeDate(s.bike.coe_expiry)
   const facts = [
+    kilometres(s.bike.odometer_km),
+    coe && `COE till ${coe}`,
     count(s.counts.services, 'service'),
-    count(s.counts.fuel, 'fuel log'),
-    `tracked ${count(s.months_tracked, 'month')}`,
-    ...(s.bike.odometer_km == null ? [] : [`last odometer ${s.bike.odometer_km.toLocaleString('en-SG')} km`]),
-  ]
-  const { logged_promptly, total, within_days } = s.promptly
-  const checks = [
-    s.odometer_consistent ? 'Odometer consistent' : 'Odometer readings conflict',
     `${count(s.receipts_attached, 'receipt')} attached`,
-    ...(total > 0 ? [`${logged_promptly} of ${total} services logged within ${within_days} days`] : []),
-    'Owner-logged data',
   ]
-  return `<div class="notice"><strong>Real MyRideSG record.</strong> Unchanged since ${date(generated_at)}. Entered by the owner and not checked by anyone.</div>
+  return `<div class="notice"><strong>Real MyRideSG record.</strong> Unchanged since ${date(generated_at)}. Entered by the owner. Not stamped or checked by a workshop.</div>
     <h1>${escapeHtml(name)}${s.bike.year == null ? '' : ` · ${s.bike.year}`}</h1>
-    <p>${facts.join(' · ')}</p>
-    <ul>${checks.map((check) => `<li>${check}</li>`).join('')}</ul>
+    <p>${facts.filter(Boolean).join(' · ')}</p>
+    ${s.services.length === 0 ? '<p>No services recorded</p>' : serviceTable(s.services)}
     <p class="small">Owner-logged records, not an independently attested history. Verify COE and inspection status on OneMotoring, and consider a neutral workshop inspection before purchase.</p>`
 }
 
+function serviceTable(services: Service[]): string {
+  return `<table>
+      <thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col" class="km">Mileage</th></tr></thead>
+      <tbody>${services.map(serviceRow).join('')}</tbody>
+    </table>`
+}
+
+function serviceRow(service: Service): string {
+  const details = [service.workshop && escapeHtml(service.workshop), service.has_receipt && 'Receipt attached']
+  return `<tr>
+        <td class="date">${service.date ? date(service.date) : ''}</td>
+        <td>${escapeHtml(jobs(service))}${details.filter(Boolean).map((detail) => `<div class="small">${detail}</div>`).join('')}</td>
+        <td class="km">${kilometres(service.odometer_km) ?? ''}</td>
+      </tr>`
+}
+
+// Labour is a charge, not a job. The app leaves it out of the service book the same way.
+function jobs({ items = [], label }: Service): string {
+  const labels = items.map((item) => item.label).filter((item) => !/\blabou?r\b/i.test(item))
+  if (labels.length > 0) return labels.join(', ')
+  const name = label?.trim() || 'service'
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 function revoked({ revoked_at }: RevokedReport): string {
-  return `<div class="notice warn">This passport was revoked by the owner on ${date(revoked_at)}. It is no longer valid.</div>`
+  return `<div class="notice warn">This service book was switched off by the owner on ${date(revoked_at)}.</div>`
 }
 
 function notFound(): string {
-  return `<p><strong>No passport found for this code.</strong></p>
+  return `<p><strong>No service book found for this code.</strong></p>
     <p>Check the address matches the paper exactly, including capital letters, then ask the seller.</p>`
 }
 
@@ -120,7 +153,7 @@ function page(body: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Bike passport | MyRideSG</title>
+<title>Service book | MyRideSG</title>
 <style>
   body { margin: 0; background: #ffffff; color: #202126; font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
   main { max-width: 520px; margin: 0 auto; padding: 24px 16px; }
@@ -129,6 +162,11 @@ function page(body: string): string {
   .warn { background: #f4e9e7; color: #9b0f06; }
   h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; }
   .small { color: #6f7178; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid #e3e4e8; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  th { color: #6f7178; font-size: 13px; font-weight: 400; }
+  .date, .km { white-space: nowrap; }
+  .km { padding-right: 0; text-align: right; }
 </style>
 </head>
 <body>
@@ -142,6 +180,18 @@ function page(body: string): string {
 
 function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
+function kilometres(km: number | null): string | null {
+  return km ? `${km.toLocaleString('en-SG')} km` : null
+}
+
+// coe_expiry is free text: a full date, a month such as 2031-03, or anything else.
+function coeDate(coe: string | null): string | null {
+  if (!coe || !/^\d{4}-\d{2}(-\d{2})?$/.test(coe) || Number.isNaN(Date.parse(coe))) return null
+  return coe.length === 7
+    ? new Date(coe).toLocaleDateString('en-SG', { month: 'short', year: 'numeric', timeZone: 'Asia/Singapore' })
+    : date(coe)
 }
 
 function date(iso: string): string {
