@@ -19,7 +19,7 @@ const structuredData = [
     description:
       'How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it.',
     about: { '@id': entityId(Astro.site!, APP_PATH) },
-    dateModified: '2026-12-28',
+    dateModified: '2027-01-01',
   }),
   breadcrumbEntity(Astro.site!, '/privacy/', [
     { name: 'Home', href: '/' },
@@ -31,7 +31,7 @@ const structuredData = [
 <ProseLayout
   title="Privacy Policy"
   description="How MyRideSG collects, uses and protects your data — what the app records about you and your motorcycle, who it is shared with, and your choices over it."
-  meta="Last updated: 28 December 2026"
+  meta="Last updated: 1 January 2027"
   structuredData={structuredData}
 >
   <h2>At a glance</h2>
@@ -351,7 +351,9 @@ const structuredData = [
       <strong>GitHub</strong> and <strong>Base44</strong> — the daily copy of records from
       our earlier web version runs on GitHub's servers and reads from Base44 (Section 2).
       Before we change the structure of our database, a backup copy of it, including your
-      data, is also stored on GitHub's servers; each backup is deleted after 30 days.
+      data, is also stored on GitHub's servers. Since 31 December 2026, each backup is
+      encrypted, so only we can open it, and is deleted after 7 days; backups made before
+      that date are deleted within 30 days of being made.
     </li>
     <li>
       <strong>Google Wallet</strong> — only if you tap "Add to Google Wallet", your name (or, if you
