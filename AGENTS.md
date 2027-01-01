@@ -157,6 +157,22 @@ checks the client settings in source; the project's own PostHog settings are
 not covered by any test. With no `PUBLIC_POSTHOG_KEY` the build ships no analytics
 code at all.
 
+## Website principles
+
+Read `principles.md` by default before editing site copy, links, structured data, or partner sections. Read `docs/website-principles-research.md` only when you need the rationale behind a principle or when proposing changed guidance.
+
+- **Outcome-first, people-first copy** — lead with rider outcomes and verified specifics; no invented claims, numbers, names, or sales funnels.
+- **Crawlable descriptive links** — use standard `<a href>` links with natural, descriptive anchor text in context.
+- **Visible, accurate schema** — emit JSON-LD only for visible, accurate page content; never treat schema as a guarantee of rich results.
+- **Proportional partner presentation** — keep partner UI matched to current roster size and approval state; local verified direct business and Google Maps links are OK in preview only (no public release until approval), with no premature directories, logos, or specialisation claims.
+- **Local rules** — modular `.astro` architecture, accessible responsive cards, explicit approvals/staging gates, static performance discipline, and click measurement only after privacy review.
+
+## Workflow
+
+- **Edits:** AGY CLI (Neon) only.
+- **Independent review:** Claude CLI (Opus 5.6) only.
+- **Fallback policy:** no model or tool fallback without explicit user permission.
+
 ## Known gaps
 
 - `/catalog` is not built yet. It is absent from the nav on purpose; do not
