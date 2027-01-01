@@ -146,7 +146,7 @@ function jobs({ items = [], label }: Service): string {
 }
 
 function revoked({ revoked_at }: RevokedReport): string {
-  return message(`The owner switched off this service book on ${date(revoked_at)}.`)
+  return message(`The owner switched off this service book on ${date(revoked_at)}.`, 'If you still need it, ask the seller for a new link.')
 }
 
 function notFound(): string {
@@ -163,8 +163,8 @@ function unavailable(): string {
   )
 }
 
-function message(headline: string, next = ''): string {
-  return `<div class="book"><div class="message"><p><b>${headline}</b></p>${next && `<p>${next}</p>`}</div></div>`
+function message(headline: string, next: string): string {
+  return `<div class="book"><div class="message"><p><b>${headline}</b></p><p>${next}</p></div></div>`
 }
 
 function page(body: string): string {
@@ -240,6 +240,8 @@ function kilometres(km: number | null): string | null {
 // coe_expiry is free text: a full date, perhaps with a time, a month such as 2031-03, or anything else.
 function coeDate(coe: string | null): string | null {
   if (!coe || !/^\d{4}-\d{2}(-\d{2}([T ].*)?)?$/.test(coe) || Number.isNaN(Date.parse(coe))) return null
+  // Date.parse rolls 30 Feb over into March.
+  if (coe.length > 7 && new Date(coe.slice(0, 10)).getUTCDate() !== Number(coe.slice(8, 10))) return null
   const day = date(coe)
   return coe.length === 7 ? day.slice(day.indexOf(' ') + 1) : day
 }

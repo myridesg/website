@@ -80,7 +80,6 @@ test('loads its lettering from this site only, and every file it names is there'
     assert.match(url, /^\/fonts\/[a-z0-9-]+\.woff2$/)
     assert.ok(existsSync(new URL(`../public${url}`, import.meta.url)), url)
   }
-  assert.ok(res.headers.get('content-security-policy')?.includes("font-src 'self'"))
 })
 
 test('writes September the way the app does', async () => {
@@ -117,7 +116,7 @@ test('reads a COE date that carries a time', async () => {
 })
 
 test('leaves out a COE date it cannot read', async () => {
-  for (const coe_expiry of [null, '', 'next year', '2031-13', '2031-03-99']) {
+  for (const coe_expiry of [null, '', 'next year', '2031-13', '2031-03-99', '2031-02-30']) {
     const html = await showing({ bike: { ...active.snapshot.bike, coe_expiry } })
     assert.ok(!html.includes('COE till'), String(coe_expiry))
     assert.ok(!html.includes('Invalid Date'), String(coe_expiry))
@@ -148,6 +147,12 @@ test('names the bike Bike when make and model are both empty', async () => {
     const html = await showing({ bike: { ...active.snapshot.bike, make: empty, model: empty } })
     assert.ok(html.includes('<h2>Bike</h2>'), JSON.stringify(empty))
   }
+})
+
+test('leaves out a year the record does not have', async () => {
+  const html = await showing({ bike: { ...active.snapshot.bike, year: null } })
+  assert.ok(!html.includes('class="year"'))
+  assert.ok(!html.includes('null'))
 })
 
 test('says so when the book has no services', async () => {
@@ -211,6 +216,7 @@ test('tells the buyer when the owner switched the book off', async () => {
   const html = await res.text()
   assert.equal(res.status, 200)
   assert.ok(html.includes('The owner switched off this service book on 1 Aug 2026.'))
+  assert.ok(html.includes('ask the seller for a new link'))
   assert.ok(!html.includes('Real MyRideSG record'))
 })
 
@@ -265,9 +271,8 @@ test('every answer stays out of search results and caches', async () => {
 test('the code in the address is not leaked to other sites', async () => {
   const res = await visit('/r/AbC123xYz0', database(active).fetchFn)
   assert.equal(res.headers.get('referrer-policy'), 'no-referrer')
-  const csp = res.headers.get('content-security-policy') ?? ''
-  assert.ok(csp.includes("default-src 'none'"))
-  assert.ok(csp.includes("frame-ancestors 'none'"))
+  assert.equal(res.headers.get('content-security-policy'),
+    "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
   assert.ok(!(await res.text()).includes('<script'))
 })
 
