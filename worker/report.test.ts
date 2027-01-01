@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { handleReportRequest } from './report.ts'
 
 const env = { SUPABASE_URL: 'https://db.example', SUPABASE_PUBLISHABLE_KEY: 'public-key' }
@@ -38,6 +39,8 @@ function database(body: unknown, status = 200) {
 const showing = async (snapshot: object) =>
   (await visit('/r/AbC123xYz0', database({ ...active, snapshot: { ...active.snapshot, ...snapshot } }).fetchFn)).text()
 
+const fact = (label: string, value: string | number) => `<dt>${label}</dt><dd>${value}</dd>`
+
 const visit = (path: string, fetchFn: typeof fetch, method = 'GET') =>
   handleReportRequest(new Request(`https://myridesg.com${path}`, { method }), env, fetchFn)
 
@@ -58,13 +61,32 @@ test('accepts the address with a trailing slash', async () => {
 
 test('shows the bike and every service in the book', async () => {
   const html = await showing({})
-  for (const expected of ['<title>Service book | MyRideSG</title>', '<h1>Honda CB400 · 2019</h1>', '62,720 km',
-    'COE till 12 Mar 2031', '2 services', '3 receipts attached',
-    '1 Jul 2026', 'Engine flush, Oil additive', 'Ah Seng Motor', '62,100 km',
-    '14 Feb 2026', 'Chain sprocket', 'Bike Hub', '58,300 km', 'OneMotoring']) {
+  for (const expected of ['<title>Service book | MyRideSG</title>', '<h1>Service book</h1>', '<h2>Honda CB400</h2>', '2019',
+    fact('Mileage', '62,720 km'), fact('COE till', '12 Mar 2031'), fact('Services', 2), fact('Receipts', 3),
+    'Engine flush, Oil additive', '1 Jul 2026 · Ah Seng Motor', '>62,100<',
+    'Chain sprocket', '14 Feb 2026 · Bike Hub', '>58,300<', 'OneMotoring']) {
     assert.ok(html.includes(expected), `missing: ${expected}`)
   }
-  assert.equal(html.split('Receipt attached').length - 1, 1)
+  assert.equal(html.split('aria-label="Receipt attached"').length - 1, 1)
+  assert.equal(html.split('aria-label="No receipt"').length - 1, 1)
+})
+
+test('loads its lettering from this site only, and every file it names is there', async () => {
+  const res = await visit('/r/AbC123xYz0', database(active).fetchFn)
+  const html = await res.text()
+  const urls = [...html.matchAll(/url\(([^)]*)\)/g)].map(([, url]) => url)
+  assert.equal(urls.length, 3)
+  for (const url of urls) {
+    assert.match(url, /^\/fonts\/[a-z0-9-]+\.woff2$/)
+    assert.ok(existsSync(new URL(`../public${url}`, import.meta.url)), url)
+  }
+  assert.ok(res.headers.get('content-security-policy')?.includes("font-src 'self'"))
+})
+
+test('writes September the way the app does', async () => {
+  const [service] = active.snapshot.services
+  const html = await showing({ services: [{ ...service, date: '2026-09-21' }] })
+  assert.ok(html.includes('21 Sep 2026 · '))
 })
 
 test('leaves labour out of the jobs, and falls back to the label when nothing else is left', async () => {
@@ -84,13 +106,13 @@ test('no longer lists fuel logs, months tracked or the odometer and promptness c
 
 test('prints a month-only COE date without inventing a day', async () => {
   const html = await showing({ bike: { ...active.snapshot.bike, coe_expiry: '2031-03' } })
-  assert.ok(html.includes('COE till Mar 2031'))
+  assert.ok(html.includes(fact('COE till', 'Mar 2031')))
 })
 
 test('reads a COE date that carries a time', async () => {
   for (const coe_expiry of ['2031-03-12T00:00:00Z', '2031-03-12 00:00:00+00']) {
     const html = await showing({ bike: { ...active.snapshot.bike, coe_expiry } })
-    assert.ok(html.includes('COE till 12 Mar 2031'), coe_expiry)
+    assert.ok(html.includes(fact('COE till', '12 Mar 2031')), coe_expiry)
   }
 })
 
@@ -121,10 +143,10 @@ test('never shows private data, even when the snapshot carries it', async () => 
   }
 })
 
-test('heads the page Bike when make and model are both empty', async () => {
+test('names the bike Bike when make and model are both empty', async () => {
   for (const empty of [null, '', ' ']) {
     const html = await showing({ bike: { ...active.snapshot.bike, make: empty, model: empty } })
-    assert.ok(html.includes('<h1>Bike · 2019</h1>'), JSON.stringify(empty))
+    assert.ok(html.includes('<h2>Bike</h2>'), JSON.stringify(empty))
   }
 })
 
@@ -147,8 +169,7 @@ test('dates the record in Singapore time', async () => {
 
 test('claims only what the record can prove', async () => {
   const html = await (await visit('/r/AbC123xYz0', database(active).fetchFn)).text()
-  assert.ok(html.includes('Real MyRideSG record.'))
-  assert.ok(html.includes('Unchanged since 24 Jul 2026.'))
+  assert.ok(html.includes('Real MyRideSG record, unchanged since 24 Jul 2026'))
   assert.ok(html.includes('Entered by the owner. Not stamped or checked by a workshop.'))
 })
 
@@ -168,7 +189,7 @@ test('escapes rider-entered text so it cannot become markup', async () => {
 test('a service with no name at all still leaves the page readable', async () => {
   const [service] = active.snapshot.services
   const html = await showing({ services: [{ ...service, label: null, items: [] }] })
-  assert.ok(html.includes('<td>Service<'))
+  assert.ok(html.includes('<b>Service</b>'))
 })
 
 test('escapes workshop names and job labels', async () => {
@@ -189,8 +210,8 @@ test('tells the buyer when the owner switched the book off', async () => {
   const res = await visit('/r/AbC123xYz0', database({ status: 'revoked', revoked_at: '2026-08-01T02:00:00Z' }).fetchFn)
   const html = await res.text()
   assert.equal(res.status, 200)
-  assert.ok(html.includes('This service book was switched off by the owner on 1 Aug 2026.'))
-  assert.ok(!html.includes('Real MyRideSG record.'))
+  assert.ok(html.includes('The owner switched off this service book on 1 Aug 2026.'))
+  assert.ok(!html.includes('Real MyRideSG record'))
 })
 
 test('answers an unknown code with not found and sends the buyer to the seller', async () => {

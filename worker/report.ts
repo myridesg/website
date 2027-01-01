@@ -47,7 +47,7 @@ const HEADERS = {
   // The code is the only thing protecting the page, so it must not travel in a Referer.
   'Referrer-Policy': 'no-referrer',
   // public/_headers covers static assets only, so the same set is repeated here.
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Strict-Transport-Security': 'max-age=31536000',
@@ -94,34 +94,47 @@ async function fetchReport(code: string, env: ReportEnv, fetchFn: typeof fetch):
 
 function active({ generated_at, snapshot: s }: ActiveReport): string {
   const name = [s.bike.make?.trim(), s.bike.model?.trim()].filter(Boolean).join(' ') || 'Bike'
-  const coe = coeDate(s.bike.coe_expiry)
+  const mileage = kilometres(s.bike.odometer_km)
   const facts = [
-    kilometres(s.bike.odometer_km),
-    coe && `COE till ${coe}`,
-    count(s.counts.services, 'service'),
-    `${count(s.receipts_attached, 'receipt')} attached`,
+    fact('Mileage', mileage && `${mileage} km`),
+    fact('COE till', coeDate(s.bike.coe_expiry)),
+    fact('Services', s.counts.services),
+    fact('Receipts', s.receipts_attached),
   ]
-  return `<div class="notice"><strong>Real MyRideSG record.</strong> Unchanged since ${date(generated_at)}. Entered by the owner. Not stamped or checked by a workshop.</div>
-    <h1>${escapeHtml(name)}${s.bike.year == null ? '' : ` · ${s.bike.year}`}</h1>
-    <p>${facts.filter(Boolean).join(' · ')}</p>
-    ${s.services.length === 0 ? '<p>No services recorded</p>' : serviceTable(s.services)}
-    <p class="small">Owner-logged records, not an independently attested history. Verify COE and inspection status on OneMotoring, and consider a neutral workshop inspection before purchase.</p>`
+  return `<p class="sub">Real MyRideSG record, unchanged since ${date(generated_at)}</p>
+  <div class="book">
+    <div class="top">
+      <h2>${escapeHtml(name)}</h2>
+      ${s.bike.year == null ? '' : `<p class="year">${s.bike.year}</p>`}
+      <dl>${facts.join('')}</dl>
+    </div>
+    <div class="fold"><i></i><i></i></div>
+    <div class="record">
+      ${s.services.length === 0 ? '<p class="empty">No services recorded</p>' : serviceTable(s.services)}
+      <p class="end">Entered by the owner. Not stamped or checked by a workshop.</p>
+    </div>
+  </div>
+  <p class="advice">Before you buy, check the COE and inspection on OneMotoring, and have a workshop look at the bike.</p>`
+}
+
+function fact(label: string, value: string | number | null): string {
+  return value === null ? '' : `<div><dt>${label}</dt><dd>${value}</dd></div>`
 }
 
 function serviceTable(services: Service[]): string {
   return `<table>
-      <thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col" class="km">Mileage</th></tr></thead>
-      <tbody>${services.map(serviceRow).join('')}</tbody>
-    </table>`
+        <thead><tr><th scope="col">Service record</th><th scope="col" class="km">km</th><th scope="col" class="receipt">Receipt</th></tr></thead>
+        <tbody>${services.map(serviceRow).join('')}</tbody>
+      </table>`
 }
 
+const TICK = '<svg role="img" aria-label="Receipt attached" class="tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+const DASH = '<svg role="img" aria-label="No receipt" class="dash" viewBox="0 0 8 2"><path d="M0 1h8"/></svg>'
+
 function serviceRow(service: Service): string {
-  const details = [service.workshop && escapeHtml(service.workshop), service.has_receipt && 'Receipt attached']
-  return `<tr>
-        <td class="date">${service.date ? date(service.date) : ''}</td>
-        <td>${escapeHtml(jobs(service))}${details.filter(Boolean).map((detail) => `<div class="small">${detail}</div>`).join('')}</td>
-        <td class="km">${kilometres(service.odometer_km) ?? ''}</td>
-      </tr>`
+  const details = [service.date && date(service.date), service.workshop && escapeHtml(service.workshop)].filter(Boolean)
+  return `<tr><td><b>${escapeHtml(jobs(service))}</b>${details.length > 0 ? `<small>${details.join(' · ')}</small>` : ''}</td>
+          <td class="km">${kilometres(service.odometer_km) ?? ''}</td><td class="receipt">${service.has_receipt ? TICK : DASH}</td></tr>`
 }
 
 // Labour is a charge, not a job. The app leaves it out of the service book the same way.
@@ -133,17 +146,25 @@ function jobs({ items = [], label }: Service): string {
 }
 
 function revoked({ revoked_at }: RevokedReport): string {
-  return `<div class="notice warn">This service book was switched off by the owner on ${date(revoked_at)}.</div>`
+  return message(`The owner switched off this service book on ${date(revoked_at)}.`)
 }
 
 function notFound(): string {
-  return `<p><strong>No service book found for this code.</strong></p>
-    <p>Check the address matches the paper exactly, including capital letters, then ask the seller.</p>`
+  return message(
+    'No service book found for this code.',
+    'Check the address matches the paper exactly, including capital letters, then ask the seller.',
+  )
 }
 
 function unavailable(): string {
-  return `<p><strong>We couldn't check this service book right now.</strong></p>
-    <p>Please try again later. This does not mean the document is fake.</p>`
+  return message(
+    "We couldn't check this service book right now.",
+    'Please try again later. This does not mean the document is fake.',
+  )
+}
+
+function message(headline: string, next = ''): string {
+  return `<div class="book"><div class="message"><p><b>${headline}</b></p>${next && `<p>${next}</p>`}</div></div>`
 }
 
 function page(body: string): string {
@@ -155,52 +176,81 @@ function page(body: string): string {
 <meta name="robots" content="noindex, nofollow">
 <title>Service book | MyRideSG</title>
 <style>
-  body { margin: 0; background: #ffffff; color: #202126; font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-  main { max-width: 520px; margin: 0 auto; padding: 24px 16px; }
-  .brand { margin: 0 0 16px; font-weight: 700; }
-  .notice { margin-bottom: 16px; padding: 12px; border-radius: 10px; background: #f0f1f3; }
-  .warn { background: #f4e9e7; color: #9b0f06; }
-  h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; }
-  .small { color: #6f7178; font-size: 13px; }
+  /* The app's Service book (apps/mobile/features/reports/book/ServiceBook.tsx in the
+     monorepo), with its colours and lettering. The paper stays light in dark mode. */
+  @font-face { font-family: Barlow; src: url(/fonts/barlow-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: 'Barlow Condensed'; src: url(/fonts/barlow-condensed-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Manrope; src: url(/fonts/manrope.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+  :root { color-scheme: light dark; --ground: hsl(30 20% 98%); --text: #0a0a0a; --soft: #635e5e; --cover: #9b0f06; --paper: #edeae6; --ink: #0a0a0a; --muted: #635e5e; --rule: rgba(99, 94, 94, .25); --tick: hsl(165 76% 24.5%); }
+  @media (prefers-color-scheme: dark) { :root { --ground: #000; --text: #fafafa; --soft: #a3a3a3; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 400 .875rem/1.5 Manrope, system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 14px 32px; }
+  .brand { margin: 0 0 18px; font: 600 1.0625rem/1 Barlow, system-ui, sans-serif; }
+  h1 { margin: 0 0 20px; font: 600 2.125rem/1.1 Barlow, system-ui, sans-serif; }
+  .sub { margin: -14px 0 20px; color: var(--soft); }
+  .book { padding: 5px; border-radius: 16px; background: var(--cover); color: var(--ink); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
+  .top, .record, .message { background: var(--paper); overflow-wrap: anywhere; }
+  .top { padding: 18px 16px; border-radius: 12px 12px 0 0; }
+  .record { overflow: hidden; border-radius: 0 0 12px 12px; }
+  h2 { margin: 0; font: 600 1.625rem/1.15 Barlow, system-ui, sans-serif; }
+  .year { margin: 2px 0 0; color: var(--muted); font-weight: 500; }
+  dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 14px 0 0; }
+  dt { color: var(--muted); font-size: .75rem; font-weight: 500; }
+  dd { margin: 0; font: 600 1.0625rem/1.3 'Barlow Condensed', system-ui, sans-serif; }
+  .fold { position: relative; display: flex; align-items: center; justify-content: space-around; height: 20px; margin: -10px 0; background: linear-gradient(transparent, rgba(0, 0, 0, .13) 48%, rgba(0, 0, 0, .22) 50%, rgba(0, 0, 0, .08) 54%, transparent); }
+  .fold i { width: 26px; height: 3px; border-radius: 2px; background: var(--muted); opacity: .7; box-shadow: 0 1px 1px rgba(255, 255, 255, .7); }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid #e3e4e8; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  th { color: #6f7178; font-size: 13px; font-weight: 400; }
-  .date, .km { white-space: nowrap; }
-  .km { padding-right: 0; text-align: right; }
+  th { padding: 18px 16px 8px; font: 600 1.0625rem/1.2 Barlow, system-ui, sans-serif; text-align: left; vertical-align: bottom; }
+  th.km, th.receipt { color: var(--muted); font: 600 .75rem/1.5 Manrope, system-ui, sans-serif; }
+  td { height: 52px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--rule); }
+  td + td { border-left: 1px solid var(--rule); }
+  td b { display: block; font-weight: 600; line-height: 1.4; }
+  small, .end { color: var(--muted); font-size: .75rem; }
+  .km { width: 4.625rem; padding-left: 4px; padding-right: 10px; text-align: right; white-space: nowrap; }
+  td.km { font: 600 1.0625rem/1 'Barlow Condensed', system-ui, sans-serif; }
+  .receipt { width: 3.25rem; padding-left: 0; padding-right: 0; text-align: center; white-space: nowrap; }
+  th.receipt { text-align: center; }
+  svg { vertical-align: middle; fill: none; }
+  .tick { width: 18px; stroke: var(--tick); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .dash { width: 8px; stroke: var(--muted); stroke-width: 2; opacity: .55; }
+  .end { margin: 0; padding: 12px 16px 16px; border-top: 1px solid var(--rule); }
+  .empty { margin: 0; padding: 32px 16px 24px; text-align: center; font-weight: 600; }
+  .advice { margin: 20px 2px 0; color: var(--soft); font-size: .8125rem; }
+  .message { padding: 28px 16px; border-radius: 12px; text-align: center; }
+  .message p { margin: 0; }
+  .message p + p { margin-top: 8px; color: var(--muted); }
+  .message b { font: 600 1.25rem/1.3 Barlow, system-ui, sans-serif; }
 </style>
 </head>
 <body>
 <main>
   <p class="brand">MyRideSG</p>
+  <h1>Service book</h1>
   ${body}
 </main>
 </body>
 </html>`
 }
 
-function count(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`
-}
-
 function kilometres(km: number | null): string | null {
-  return km ? `${km.toLocaleString('en-SG')} km` : null
+  return km ? km.toLocaleString('en-SG') : null
 }
 
 // coe_expiry is free text: a full date, perhaps with a time, a month such as 2031-03, or anything else.
 function coeDate(coe: string | null): string | null {
   if (!coe || !/^\d{4}-\d{2}(-\d{2}([T ].*)?)?$/.test(coe) || Number.isNaN(Date.parse(coe))) return null
-  return coe.length === 7
-    ? new Date(coe).toLocaleDateString('en-SG', { month: 'short', year: 'numeric', timeZone: 'Asia/Singapore' })
-    : date(coe)
+  const day = date(coe)
+  return coe.length === 7 ? day.slice(day.indexOf(' ') + 1) : day
 }
 
+// Intl shortens September to "Sept" here; the app writes "Sep".
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const SINGAPORE_OFFSET_MS = 8 * 60 * 60 * 1000
+
 function date(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-SG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Singapore',
-  })
+  const day = new Date(Date.parse(iso) + SINGAPORE_OFFSET_MS)
+  return `${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`
 }
 
 function escapeHtml(text: string): string {
