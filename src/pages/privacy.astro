@@ -85,16 +85,20 @@ const structuredData = [
     towing or insurance contact you save.
   </p>
   <p>
-    <strong>Bike Passports You Share:</strong> If you generate a bike passport to show a
-    buyer, we store a snapshot of that bike's history — the name you gave the bike, its make,
-    model and year, a masked plate number (the digits are hidden), odometer readings, service
-    records with workshop names, costs, parts and labour, how many receipts are attached,
-    usage figures such as kilometres a year and fuel economy, spending totals, and COE, road
-    tax and insurance expiry dates — and anyone with the passport's link or QR code can view
-    that snapshot. It never includes your name or email address, and it is frozen when you
-    generate it — later edits to your logs don't change it. You can revoke a passport at any
-    time in the app, which stops the link working. Deleting the bike deletes its passports,
-    and deleting your account deletes every passport you generated.
+    <strong>Service Books You Share:</strong> If you share your bike's service book as a
+    link or PDF, we store a snapshot of that bike's history, frozen at that moment — later
+    edits to your logs don't change it. Anyone with the link or QR code can see the bike's
+    make, model and year, its COE expiry, its odometer readings with their dates
+    (including readings from fuel fill-ups), each service with its date, workshop name and
+    jobs, how many receipts are attached, how many fuel and expense records there are,
+    when your records start and how many months they cover, and how promptly services were
+    logged. Any text in a service record, typed or read from a receipt, is shown as it is,
+    even if it includes a price or plate number. The link does not show your name, email
+    address, plate number, costs, road tax or insurance dates. The stored copy also holds
+    costs, spending totals, a masked plate number, road tax and insurance dates, fuel
+    spending, fuel economy and the name you gave the bike; the link does not show them.
+    You can switch a link off at any time in the app. Deleting the bike deletes its shared
+    records, and deleting your account deletes every one you made.
   </p>
   <p>
     <strong>Photos and Files You Add:</strong> If you use the scan feature, the photo you
@@ -344,7 +348,7 @@ const structuredData = [
       reach your phone through Apple's or Google's push service.
     </li>
     <li>
-      <strong>Cloudflare</strong> — hosts this website, the bike passport check page and our
+      <strong>Cloudflare</strong> — hosts this website, the service book check page and our
       internal admin tool.
     </li>
     <li>
@@ -402,7 +406,7 @@ const structuredData = [
     shorter periods stated in this policy. You can delete your account at any time, in-app,
     at Account → Privacy and data → Delete account — no need to contact support. Deletion is
     immediate and cannot be undone. It removes your account, bikes and logs, profile photo,
-    bike, receipt and invoice photos, saved places and bike passports. We also ask
+    bike, receipt and invoice photos, saved places and service books. We also ask
     PostHog to delete the analytics events we sent it, which it completes in the background
     (Section 5).
   </p>
@@ -433,7 +437,7 @@ const structuredData = [
   <p>
     From Account → Privacy and data you can export your bikes, maintenance, fuel, expense
     and mileage records, saved places and car park answers as CSV files. The export does not
-    include photos, your profile, reminders, rewards, bike passports, saved contacts or
+    include photos, your profile, reminders, rewards, service books, saved contacts or
     settings — email us if you want a copy of those.
   </p>
 
